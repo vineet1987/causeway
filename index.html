@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Causeway</title>
+<meta name="claude:search" content="Causeway is a 3D arcade space racing game played in the browser. You pick a rocket, motorbike, autorickshaw or electric car and race it along floating roads, jumping gaps, dodging blocks, threading tunnels and refilling fuel and oxygen before they run out. Twelve neon-lit roads through four deep-space scenes with nebulae, a spiral galaxy and a black hole, or the same worlds by day under sun and clouds, with a cockpit dashboard, sound, keyboard and touch controls. A road editor lets you paint your own levels, test-fly them, have a solver check they can be finished, and share them as a code. In the spirit of the 1993 DOS game SkyRoads.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--con:#10313f;--con2:#081a28;--acc:#ff8a72;--ink:#f7efdd;--dim:#c3cfc6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--con2);color:var(--ink);font:500 17px/1.4 'Saira Condensed','Arial Narrow',sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:relative;flex:1;overflow:hidden}
+#stage>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#menu{position:absolute;inset:0 auto 0 0;width:min(440px,100%);padding:clamp(14px,3vh,30px) 22px;background:var(--con2);overflow-y:auto;user-select:text}
+h1{margin:0;font-weight:800;font-size:clamp(34px,min(8vh,11vw),58px);line-height:.95}
+#menu p{margin:6px 0 14px;color:var(--dim);max-width:44ch}
+.world{margin-bottom:12px}
+.world h2{margin:0 0 5px;font-size:18px;font-weight:700;line-height:1.2}
+.world div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.road{display:block;text-align:left;padding:7px 9px 8px;min-height:62px;background:var(--c);border-radius:4px;line-height:1.15;color:var(--t)}
+.build{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#shuttle{margin-bottom:14px}#shuttle h2{margin:0 0 5px;font-size:18px;line-height:1.2}
+#rides{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#rides button{background:var(--con);border-radius:4px;padding:2px 2px 6px;font-weight:700;font-size:14px;line-height:1.1;min-height:44px}
+#rides canvas{display:block;width:100%}
+#rides button:hover{filter:brightness(1.12)}#rides [aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
+#scene{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+#scene button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;background:var(--con);border-radius:4px;font-weight:700}
+#scene [aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
+.pair{display:flex;gap:8px;margin:3px 0 10px}.pair>:first-child{flex:1}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--con);border:2px solid transparent;border-radius:4px;min-height:44px;padding:4px 10px;user-select:text;-webkit-user-select:text}
+input::placeholder{color:var(--dim)}
+#morebox p{margin:0 0 10px}#morebox p:empty{display:none}
+#mine{margin-bottom:14px}#mine h2{margin:0 0 5px;font-size:18px;line-height:1.2}
+#minelist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.own{display:flex;flex-direction:column}.own .road{width:100%;flex:1;border-radius:4px 4px 0 0}.own .road b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edit{min-height:44px;background:var(--con);border-radius:0 0 4px 4px;font-weight:700;margin-top:1px}
+.road:hover{filter:brightness(1.12)}
+.road b{display:block;font-weight:700;font-size:16px}
+.road canvas{display:block;width:100%;height:14px;margin:5px 0 4px}
+.road small{font-size:14px;display:block;min-height:1.15em}
+#how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;margin:14px 0 0;padding:0;list-style:none;font-size:16px;line-height:1.25}
+#how li{display:flex;gap:9px;align-items:center}
+#how i{flex:none;width:28px;height:18px;border-radius:2px}
+kbd{font:inherit;font-weight:700;color:var(--ink)}
+#msg{position:absolute;left:50%;top:14%;transform:translateX(-50%);width:min(430px,calc(100% - 32px));background:var(--con2);padding:18px 22px 20px;border-radius:6px;text-align:center}
+#msg h2{margin:0;font-size:36px;line-height:1.05;font-weight:800}
+#msg p{margin:6px 0 14px;color:var(--dim)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btn{min-height:44px;padding:6px 18px;border-radius:4px;background:var(--con);font-weight:700}
+.btn.go{background:var(--acc);color:#1b0d08}
+#tip{position:absolute;left:50%;top:9%;transform:translateX(-50%);font-size:clamp(20px,4vw,28px);font-weight:700;background:var(--con2);padding:4px 16px;border-radius:4px;white-space:nowrap}
+#tools{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+#tools .btn{padding:6px 13px;background:var(--con2)}
+.pad{position:absolute;bottom:14px;display:flex;gap:10px}
+.pad button{width:66px;height:66px;border-radius:50%;background:var(--con2);opacity:.86;font-weight:700;font-size:16px;touch-action:none}
+.pad svg{width:28px;height:28px;fill:currentColor;display:block;margin:auto}
+#padL{left:14px}.col{display:grid;gap:10px}#padR{right:14px;align-items:flex-end}#padR .jump{width:84px;height:84px;background:var(--acc);color:#1b0d08;font-size:19px}
+</style>
+<main id="stage">
+  <canvas id="sky"></canvas><canvas id="gl"></canvas>
+  <div class="pad" id="padL" hidden>
+    <button data-k="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z"/></svg></button>
+    <button data-k="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg></button>
+  </div>
+  <div class="pad" id="padR" hidden><div class="col"><button data-k="up">Thrust</button><button data-k="down">Brake</button></div><button data-k="jump" class="jump">Jump</button></div>
+  <div id="tip" hidden></div>
+  <section id="menu">
+    <h1>Causeway</h1>
+    <p>Floating roads in space, and just enough air. Pick any road to launch.</p>
+    <section id="shuttle"><h2>Choose your shuttle</h2><div id="rides" role="group" aria-label="Shuttle"></div></section>
+    <div id="scene" role="group" aria-label="Day or night"><button id="scene-day"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>Day</button><button id="scene-night"><svg class="ico" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>Night</button></div>
+    <div class="build"><button class="btn go" id="new">Build a road</button><button class="btn" id="more" aria-expanded="false" aria-controls="morebox">Remix or paste a code</button></div>
+    <div id="morebox" hidden>
+      <label for="base">Start from one of these roads</label><div class="pair"><select id="base"></select><button class="btn" id="remix">Remix</button></div>
+      <label for="code">Or paste a road code</label><div class="pair"><input id="code" autocomplete="off" spellcheck="false" placeholder="CW1;"><button class="btn" id="import">Add</button></div>
+      <p id="codemsg" role="status"></p>
+    </div>
+    <section id="mine" hidden><h2>Your roads</h2><div id="minelist"></div></section>
+    <div id="worlds"></div>
+    <ul id="how"></ul>
+  </section>
+  <section id="msg" hidden role="status"><h2></h2><p></p><div class="row"></div></section>
+  <div id="tools"><button class="btn" id="snd">Sound on</button><button class="btn" id="pause" hidden>Pause</button></div>
+</main>
+<style>
+#dash{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(12px,3vw,36px);align-items:center;background:var(--con);padding:10px max(16px,4vw) 12px;border-top:3px solid var(--acc);box-shadow:0 0 26px -2px var(--acc)}
+#dash label{font-size:15px;color:var(--dim);line-height:1.1;display:block}
+#spd{width:clamp(88px,15vw,128px);display:block}
+#spd text{fill:var(--ink);font-weight:800;font-size:25px;text-anchor:middle}
+#mid b{display:flex;justify-content:space-between;gap:10px;font-size:19px;line-height:1.2;margin-bottom:5px}
+#mid b span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mid b span:last-child{flex:none;font-variant-numeric:tabular-nums}
+#map{display:block;width:100%;height:36px;background:var(--con2);border-radius:3px}
+#tanks{display:flex;gap:12px;text-align:center}
+.tank{width:42px;height:58px;background:var(--con2);border-radius:3px;margin:0 auto 3px;padding:4px;display:flex;flex-direction:column-reverse;gap:2px}
+.tank i{flex:1;background:var(--ink);opacity:.13}.tank i.on{opacity:1}.tank.low i.on{background:var(--acc)}
+</style>
+<footer id="dash" aria-label="Cockpit">
+  <svg id="spd" viewBox="0 0 120 78" role="img" aria-label="Speed"><path d="M14 68A46 46 0 0 1 106 68" fill="none" stroke="var(--con2)" stroke-width="13"/><path id="arc" d="M14 68A46 46 0 0 1 106 68" fill="none" stroke="var(--ink)" stroke-width="13" pathLength="100" stroke-dasharray="0 200"/><text x="60" y="68" id="kph">0</text></svg>
+  <div id="mid"><b><span id="rname"></span><span id="clock"></span></b><canvas id="map"></canvas></div>
+  <div id="tanks"><div><div class="tank" id="fuel"></div><label>Fuel</label></div><div><div class="tank" id="oxy"></div><label>Air</label></div></div>
+</footer>
+<style>
+.editing #dash{display:none}
+body:not(.editing) #edit{display:none}
+#edit{flex:none;background:var(--con2);border-top:5px solid var(--acc);padding:8px 0 10px;display:grid;gap:7px;max-height:74%;overflow-y:auto}
+#edit .bar{display:flex;gap:7px;align-items:center;padding:0 12px}
+#edit .btn{padding:4px 13px;white-space:nowrap;flex:none}
+#edit .btn:disabled{opacity:.4;cursor:default}
+#edit .scroll{display:flex;gap:6px;overflow-x:auto;padding:3px 12px 5px;scrollbar-width:thin}
+#title{flex:1;font-weight:700;font-size:19px}
+#stat{padding:0 12px;min-height:24px;line-height:24px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stat b{color:var(--ink)}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;display:block}
+.tile{flex:none;min-width:60px;min-height:52px;padding:4px 6px 2px;border-radius:4px;background:var(--con);font-size:14px;line-height:1.1;text-align:center;font-weight:700}
+.tile canvas{display:block;width:34px;height:24px;margin:0 auto 3px}
+.tile[aria-pressed=true],#edit .btn[aria-pressed=true]{background:var(--ink);color:#15191a}
+#pan{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:auto}
+#pan canvas{position:sticky;left:0;display:block}
+#ruler{height:26px;touch-action:pan-x;cursor:pointer}#grid{touch-action:none;cursor:crosshair}
+#wide{height:1px}
+.piece{flex:none;text-align:left;padding:4px 9px 6px;background:var(--con);border-radius:4px;font-size:14px;font-weight:700;min-height:44px;line-height:1.2}
+.piece canvas{display:block;height:16px;margin-top:3px}
+.piece:hover,.tile:hover{filter:brightness(1.15)}
+#set{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 16px;padding:2px 12px 6px}
+#set label{display:block;font-size:15px;color:var(--dim)}#set select,#set input,#set textarea{width:100%}
+#set input[type=range]{accent-color:var(--acc);background:none;padding:0}
+#set textarea{height:44px;resize:none;white-space:nowrap;overflow:hidden}
+</style>
+<section id="edit" aria-label="Road editor">
+  <div class="bar">
+    <button class="btn" id="eBack">Done</button><input id="title" maxlength="28" aria-label="Road name" autocomplete="off">
+    <button class="btn" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg class="ico" viewBox="0 0 24 24"><path d="M9 4L4 9l5 5M4 9h10a6 6 0 0 1 0 12h-4"/></svg></button>
+    <button class="btn" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg class="ico" viewBox="0 0 24 24"><path d="M15 4l5 5-5 5M20 9H10a6 6 0 0 0 0 12h4"/></svg></button>
+    <button class="btn" id="eSet" aria-expanded="false" aria-controls="set">Settings</button>
+  </div>
+  <div id="set" hidden>
+    <div><label for="eWorld">World</label><select id="eWorld"></select></div>
+    <div><label for="eG">Gravity: <span id="gv"></span></label><input type="range" id="eG" min="12" max="26" step="1"></div>
+    <div><label for="eT">Air and fuel: <span id="tv"></span></label><input type="range" id="eT" min="0.4" max="0.7" step="0.01"></div>
+    <div><label for="share">Road code, for sharing</label><div class="pair" style="margin:0"><textarea id="share" readonly></textarea><button class="btn" id="copy">Copy</button></div></div>
+    <div><label>This road</label><button class="btn" id="del">Delete road</button></div>
+  </div>
+  <div class="scroll" id="tiles" role="group" aria-label="Tiles"></div>
+  <div id="pan" tabindex="0" aria-label="Road, seen from above. Arrow keys move the selected row"><canvas id="ruler"></canvas><canvas id="grid"></canvas><div id="wide"></div></div>
+  <div id="stat" role="status"></div>
+  <div class="scroll" id="ops"><button class="btn go" id="test">Test from here</button><button class="btn" id="test0">Test from start</button><button class="btn" id="check">Check it can be done</button><button class="btn" id="watch" hidden>Watch the run</button><button class="btn" id="range" aria-pressed="false">Select a range</button><button class="btn" id="dup">Duplicate</button><button class="btn" id="mir">Mirror</button><button class="btn" id="rem">Remove rows</button></div>
+  <div class="scroll" id="pieces" role="group" aria-label="Pieces to insert"></div>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="sim.js"></script>
+<script src="levels.js"></script>
+<script src="art.js"></script>
+<script src="roads.js"></script>
+<script src="vehicles.js"></script>
+<script src="game.js"></script>
+<script src="editor.js"></script>
+</body></html>
